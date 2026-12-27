@@ -315,14 +315,14 @@ public class EditActivity extends Screen {
     }
 
     private void section(String s) {
-        TextView t = Ui.text(this, "// " + s, 16, Theme.dim);
+        TextView t = Ui.text(this, s, 16, Theme.dim);
         t.setPadding(Theme.px(4), Theme.px(12), 0, Theme.px(2));
         form.addView(t);
     }
 
     private TextView button(String s, Runnable run) {
         TextView t = Ui.text(this, s, 18, Theme.text);
-        t.setBackground(Theme.shape(Theme.cardHi, Theme.line, 1, 6));
+        t.setBackground(Theme.shape(Theme.card, Theme.line, 1, 6));
         t.setPadding(Theme.px(14), Theme.px(12), Theme.px(14), Theme.px(12));
         t.setFocusable(true);
         t.setDefaultFocusHighlightEnabled(false);

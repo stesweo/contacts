@@ -43,7 +43,7 @@ public class MainActivity extends Screen {
     /** One row of whichever page is open. */
     private static final class Item {
         String avatar, photo, title, sub, right, number;
-        boolean header, strong;
+        boolean header, strong, hero;
         Store.Person who;
         Runnable action, menu;
     }
@@ -62,10 +62,10 @@ public class MainActivity extends Screen {
     private long label;
     private String labelName;
     private boolean picking, pickingNumber, busy;
-    private LinearLayout search, tabs;
+    private LinearLayout search;
     private TextView title, hint;
-    private final ImageView[] tabIcons = new ImageView[3];
-    private final TextView[] tabNames = new TextView[3];
+    private NavBar nav;
+    private final java.util.Map<Long, android.graphics.Bitmap> photos = new java.util.HashMap<>();
     private View more;
     private EditText field;
     private ListView list;
@@ -76,7 +76,7 @@ public class MainActivity extends Screen {
         @Override public long getItemId(int i) { return i; }
         @Override public boolean areAllItemsEnabled() { return false; }
         @Override public boolean isEnabled(int i) { return items.get(i).action != null; }
-        @Override public View getView(int i, View old, ViewGroup parent) { return row(items.get(i)); }
+        @Override public View getView(int i, View old, ViewGroup parent) { return row(i); }
     };
 
     @Override
@@ -91,44 +91,29 @@ public class MainActivity extends Screen {
 
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Theme.surface);
-        tabs = Ui.row(this);
-        tabs.setPadding(Theme.px(10), Theme.px(8), Theme.px(10), 0);
-        String[] names = {"Contacts", "Highlights", "Organize"};
-        for (int i = 0; i < 3; i++) {
-            int which = i;
-            LinearLayout tabView = Ui.column(this);
-            tabView.setGravity(Gravity.CENTER_HORIZONTAL);
-            tabIcons[i] = new ImageView(this);
-            tabIcons[i].setPadding(0, Theme.px(6), 0, Theme.px(6));
-            tabView.addView(tabIcons[i], Ui.lp(Theme.px(84), Theme.px(46)));
-            tabNames[i] = Ui.text(this, names[i], 19, Theme.dim);
-            Ui.oneLine(tabNames[i]);
-            tabNames[i].setGravity(Gravity.CENTER);
-            tabNames[i].setPadding(0, Theme.px(7), 0, 0);
-            tabView.addView(tabNames[i]);
-            tabView.setOnClickListener(v -> show(which));
-            tabView.setFocusable(false);
-            tabs.addView(tabView, Ui.lp(0, Theme.px(84), 1f));
-        }
-        if (!picking) root.addView(tabs);
-
         title = Ui.text(this, "", 24, Theme.text);
         title.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(8));
         root.addView(title);
 
         search = Ui.row(this);
-        search.setBackground(Theme.shape(Theme.surface, Theme.line, 1, 6));
-        search.setPadding(Theme.px(8), 0, Theme.px(4), 0);
+        LinearLayout box = Ui.row(this);
+        box.setBackground(Theme.shape(Theme.surface, Theme.line, 1, 6));
+        box.setPadding(Theme.px(14), 0, Theme.px(8), 0);
+        ImageView glass = new ImageView(this);
+        glass.setImageResource(R.drawable.ic_search);
+        glass.setImageTintList(ColorStateList.valueOf(Theme.dim));
+        box.addView(glass, Ui.lp(Theme.px(26), Theme.px(26)));
         field = new EditText(this);
         field.setBackground(null);
         field.setSingleLine(true);
+        field.setPadding(Theme.px(10), 0, 0, 0);
         field.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN
                 | EditorInfo.IME_ACTION_DONE);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, Theme.textPx(20));
-        field.setTypeface(Theme.bold);
+        field.setTypeface(Theme.regular);
         field.setTextColor(Theme.text);
         field.setHintTextColor(Theme.dim);
-        field.setHint("Search contacts");
+        field.setHint("Search");
         field.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
@@ -136,14 +121,12 @@ public class MainActivity extends Screen {
                 reload();
             }
         });
-        search.addView(Ui.button(this, R.drawable.ic_search, "Search", () -> field.requestFocus()),
-                Ui.lp(Theme.px(48), Theme.px(48)));
-        search.addView(field, Ui.lp(0, Ui.WRAP, 1f));
+        box.addView(field, Ui.lp(0, Ui.WRAP, 1f));
+        search.addView(box, Ui.lp(0, Theme.px(46), 1f));
         more = Ui.button(this, R.drawable.ic_more, "Options", this::options);
-        search.addView(more,
-                Ui.lp(Theme.px(48), Theme.px(48)));
-        LinearLayout.LayoutParams sp = Ui.lp(Ui.MATCH, Theme.px(58));
-        sp.setMargins(Theme.px(10), Theme.px(8), Theme.px(10), Theme.px(4));
+        search.addView(more, Ui.lp(Theme.px(50), Theme.px(50)));
+        LinearLayout.LayoutParams sp = Ui.lp(Ui.MATCH, Ui.WRAP);
+        sp.setMargins(Theme.px(16), Theme.px(12), Theme.px(3), Theme.px(8));
         root.addView(search, sp);
 
         list = Ui.list(this);
@@ -159,7 +142,21 @@ public class MainActivity extends Screen {
         root.addView(list, Ui.lp(Ui.MATCH, 0, 1f));
         hint = Ui.hint(this, "");
         root.addView(hint);
+        nav = new NavBar(this, new int[]{R.drawable.nav_person, R.drawable.nav_star, R.drawable.nav_folder},
+                new String[]{"Contacts", "Highlights", "Organize"}, Theme.bold, this::show);
+        if (!picking) root.addView(nav);
+        list.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int i, long id) {
+                // The large card is ringed; rows are washed grey.
+                list.setSelector(i < items.size() && items.get(i).hero
+                        ? new android.graphics.drawable.GradientDrawable() {{
+                            setStroke(Theme.px(5), 0xFF8E8E93);
+                            setCornerRadius(Theme.px(24));
+                        }} : Theme.shape(0, Theme.text, 2.5f, 6));
+            }
 
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) {}
+        });
         setContentView(root);
 
         show(CONTACTS);
@@ -200,19 +197,7 @@ public class MainActivity extends Screen {
         title.setVisibility(to == LABELS || to == LABEL || picking ? View.VISIBLE : View.GONE);
         search.setVisibility(to == CONTACTS ? View.VISIBLE : View.GONE);
         int current = to >= LABELS ? ORGANIZE : to;
-        // The selected tab's icon is filled in, the others are outlines.
-        int[] icons = {current == CONTACTS ? R.drawable.ic_people_on : R.drawable.ic_people,
-                current == HIGHLIGHTS ? R.drawable.ic_star_on : R.drawable.ic_star,
-                current == ORGANIZE ? R.drawable.ic_tag_on : R.drawable.ic_tag};
-        for (int i = 0; i < 3; i++) {
-            boolean on = i == current;
-            int color = on ? Theme.text : Theme.dim;
-            tabIcons[i].setImageResource(icons[i]);
-            tabIcons[i].setImageTintList(ColorStateList.valueOf(color));
-            tabIcons[i].setBackground(on ? Theme.shape(Theme.cardHi, Theme.text, 1, 6) : null);
-            tabNames[i].setTextColor(color);
-            if (on) Theme.glow(tabNames[i], Theme.text); else tabNames[i].setShadowLayer(0, 0, 0, 0);
-        }
+        nav.select(current);
         hint.setText(to == CONTACTS ? "OK:open  CALL:call  hold#:menu" : "OK:select  BACK:close");
         field.setText("");
         items.clear();
@@ -228,6 +213,7 @@ public class MainActivity extends Screen {
         hint.setVisibility(Prefs.on(this, Prefs.HIDE_HINT) ? View.GONE : View.VISIBLE);
         io.execute(() -> {
             if (Store.canRead(this)) tags = Store.labels(this);
+            ui.post(photos::clear);
             List<Item> out = where == CONTACTS ? contacts(query) : where == HIGHLIGHTS ? highlights()
                     : where == ORGANIZE ? organize() : where == LABELS ? labels() : members();
             ui.post(() -> {
@@ -282,23 +268,33 @@ public class MainActivity extends Screen {
             if (out.isEmpty()) out.add(header("No match"));
             return out;
         }
-        if (!picking && query.isEmpty()) {
-            Item create = item("+ Create contact", null, this::create);
-            create.strong = true;
-            out.add(create);
-        }
         List<Store.Person> all = Store.people(this, query, null);
+        Store.Person top = null;
+        if (!picking && query.isEmpty() && !all.isEmpty()) {
+            top = all.get(0);
+            for (Store.Person p : all) {
+                if (p.starred) {
+                    top = p;
+                    break;
+                }
+            }
+            Item big = person(top);
+            big.hero = true;
+            out.add(big);
+        }
+        if (!picking && query.isEmpty()) out.add(item("+ Create contact", null, this::create));
         if (query.isEmpty()) {
             boolean first = true;
             for (Store.Person p : all) {
-                if (!p.starred) continue;
-                if (first) out.add(header("// Favorites"));
+                if (!p.starred || p == top) continue;
+                if (first) out.add(header("Favorites"));
                 first = false;
                 out.add(person(p));
             }
         }
         String letter = null;
         for (Store.Person p : all) {
+            if (p == top) continue;
             String now = Avatar.letterFor(p.name);
             if (query.isEmpty() && !now.equals(letter)) out.add(header(letter = now));
             out.add(person(p));
@@ -309,11 +305,11 @@ public class MainActivity extends Screen {
 
     private List<Item> highlights() {
         List<Item> out = new ArrayList<>();
-        out.add(header("// Favorites"));
+        out.add(header("Favorites"));
         List<Store.Person> starred = Store.people(this, "", "starred=1");
         for (Store.Person p : starred) out.add(person(p));
         if (starred.isEmpty()) out.add(item("None yet", "Open a contact and add it", () -> show(CONTACTS)));
-        out.add(header("// Recently changed"));
+        out.add(header("Recently changed"));
         List<Store.Person> recent = new ArrayList<>();
         if (Store.canRead(this)) {
             try (Cursor q = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI,
@@ -336,7 +332,7 @@ public class MainActivity extends Screen {
 
     private List<Item> organize() {
         List<Item> out = new ArrayList<>();
-        out.add(header("// Google account"));
+        out.add(header("Google account"));
         String account = Prefs.account(this);
         boolean google = account != null && !account.isEmpty();
         out.add(item("Save new contacts to", account == null ? "Not chosen. OK to choose"
@@ -360,10 +356,10 @@ public class MainActivity extends Screen {
                         "Move " + local + " to Google?", "Move", () -> move(account))));
             }
         }
-        out.add(header("// Organize"));
+        out.add(header("Organize"));
         out.add(item("Labels", "Groups of contacts", () -> show(LABELS)));
         out.add(item("Export to file", "All contacts as .vcf", this::export));
-        out.add(header("// Settings"));
+        out.add(header("Settings"));
         Item hints = item("Hide key hints", null, () -> {
             Prefs.toggle(this, Prefs.HIDE_HINT);
             reload();
@@ -420,9 +416,9 @@ public class MainActivity extends Screen {
         Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = Ui.column(this);
-        box.setBackground(Theme.shape(Theme.surface, Theme.text, 1.5f, 7));
+        box.setBackground(Theme.shape(Theme.card, Theme.line, 1, 7));
         box.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(14));
-        box.addView(Ui.text(this, "// New label", 18, Theme.dim));
+        box.addView(Ui.text(this, "New label", 18, Theme.dim));
         EditText name = new EditText(this);
         name.setSingleLine(true);
         name.setTypeface(Theme.bold);
@@ -434,7 +430,7 @@ public class MainActivity extends Screen {
         TextView create = Ui.text(this, "Create", 20, Theme.text);
         create.setGravity(Gravity.CENTER);
         create.setPadding(0, Theme.px(12), 0, Theme.px(12));
-        create.setBackground(Theme.shape(Theme.cardHi, Theme.line, 1, 6));
+        create.setBackground(Theme.shape(Theme.card, Theme.line, 1, 6));
         create.setFocusable(true);
         create.setDefaultFocusHighlightEnabled(false);
         create.setForeground(Ui.selector());
@@ -519,19 +515,41 @@ public class MainActivity extends Screen {
         }
     }
 
-    private View row(Item i) {
+    private android.graphics.Bitmap photo(Store.Person p) {
+        if (p.photo == null) return null;
+        if (!photos.containsKey(p.id)) {
+            android.graphics.Bitmap b = null;
+            try (java.io.InputStream in = ContactsContract.Contacts.openContactPhotoInputStream(
+                    getContentResolver(), ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI, p.id), true)) {
+                if (in != null) b = android.graphics.BitmapFactory.decodeStream(in);
+            } catch (Exception ignored) {
+            }
+            photos.put(p.id, b);
+        }
+        return photos.get(p.id);
+    }
+
+    private View row(int at) {
+        Item i = items.get(at);
         if (i.header) {
-            TextView t = Ui.text(this, i.title, 18, Theme.dim);
-            t.setPadding(Theme.px(8), Theme.px(8), Theme.px(8), Theme.px(2));
+            TextView t = Ui.text(this, i.title, 17, Theme.dim);
+            t.setPadding(Theme.px(14), Theme.px(14), Theme.px(8), Theme.px(8));
             return t;
         }
+        if (i.hero) {
+            LinearLayout wrap = Ui.column(this);
+            wrap.setPadding(0, 0, 0, Theme.px(12));
+            wrap.addView(new Hero(this, i.title, null, photo(i.who)).labels(i.sub));
+            return wrap;
+        }
         LinearLayout r = Ui.row(this);
-        r.setBackground(Theme.shape(i.strong ? Theme.cardHi : Theme.surface,
-                i.strong ? Theme.text : Theme.line, 1, 6));
-        r.setMinimumHeight(Theme.px(i.avatar != null ? 66 : 56));
-        r.setPadding(Theme.px(10), Theme.px(8), Theme.px(12), Theme.px(8));
+        boolean first = at == 0 || items.get(at - 1).header || items.get(at - 1).hero;
+        boolean last = at == items.size() - 1 || items.get(at + 1).header;
+        r.setBackground(new Group(first, last, Theme.card, Theme.px(18), Theme.px(i.avatar != null ? 70 : 16)));
+        r.setMinimumHeight(Theme.px(i.avatar != null ? 68 : 58));
+        r.setPadding(Theme.px(14), Theme.px(8), Theme.px(14), Theme.px(8));
         if (i.avatar != null) {
-            Avatar a = new Avatar(this, 46);
+            Avatar a = new Avatar(this, 44);
             a.setName(i.avatar);
             if (i.photo != null) a.setPhoto(Uri.parse(i.photo));
             LinearLayout.LayoutParams ap = Ui.lp(Ui.WRAP, Ui.WRAP);
@@ -539,18 +557,19 @@ public class MainActivity extends Screen {
             r.addView(a, ap);
         }
         LinearLayout col = Ui.column(this);
-        TextView name = Ui.text(this, i.title, 20, Theme.text);
+        TextView name = Ui.text(this, i.title, 21, Theme.text);
         Ui.oneLine(name);
         col.addView(name);
         if (i.sub != null) {
             TextView sub = Ui.text(this, i.sub, i.who != null ? 14 : 15, Theme.dim);
+            sub.setTypeface(Theme.regular);
             Ui.oneLine(sub);
             sub.setPadding(0, Theme.px(6), 0, 0);
             col.addView(sub);
         }
         r.addView(col, Ui.lp(0, Ui.WRAP, 1f));
         if (i.right != null) {
-            TextView right = Ui.text(this, i.right, 17, Theme.dim);
+            TextView right = Ui.text(this, i.right.equals("*") ? "\u2605" : i.right, 17, Theme.dim);
             right.setPadding(Theme.px(8), 0, 0, 0);
             r.addView(right);
         }

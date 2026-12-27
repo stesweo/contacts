@@ -15,7 +15,7 @@ final class Prefs {
     }
 
     static boolean on(Context c, String key) {
-        return sp(c).getBoolean(key, false);
+        return sp(c).getBoolean(key, key.equals(HIDE_HINT));
     }
 
     static void toggle(Context c, String key) {
