@@ -135,6 +135,32 @@ final class Store {
         return null;
     }
 
+    /** The labels given to each contact, as "College, Family", by contact id. */
+    static java.util.Map<Long, String> labels(Context c) {
+        java.util.Map<Long, String> out = new java.util.HashMap<>();
+        java.util.Map<Long, String> titles = new java.util.HashMap<>();
+        try (Cursor q = c.getContentResolver().query(ContactsContract.Groups.CONTENT_URI,
+                new String[]{"_id", "title"}, "deleted=0 AND auto_add=0 AND favorites=0", null, null)) {
+            while (q != null && q.moveToNext()) {
+                String t = q.getString(1);
+                if (t != null && !t.equals("My Contacts") && !t.startsWith("Starred in")) titles.put(q.getLong(0), t);
+            }
+        }
+        if (titles.isEmpty()) return out;
+        try (Cursor q = c.getContentResolver().query(ContactsContract.Data.CONTENT_URI,
+                new String[]{"contact_id", "data1"}, "mimetype=?",
+                new String[]{ContactsContract.CommonDataKinds.GroupMembership.CONTENT_ITEM_TYPE}, null)) {
+            while (q != null && q.moveToNext()) {
+                String t = titles.get(q.getLong(1));
+                if (t == null) continue;
+                String had = out.get(q.getLong(0));
+                if (had == null) out.put(q.getLong(0), t);
+                else if (!(", " + had + ", ").contains(", " + t + ", ")) out.put(q.getLong(0), had + ", " + t);
+            }
+        }
+        return out;
+    }
+
     // ---- Google account ----
 
     /** Google accounts that already have something in the contacts database. */

@@ -6,6 +6,7 @@ import android.app.Dialog;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.drawable.ColorDrawable;
@@ -24,6 +25,7 @@ import android.view.Window;
 import android.view.inputmethod.EditorInfo;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
@@ -47,6 +49,7 @@ public class MainActivity extends Screen {
     }
 
     private final List<Item> items = new ArrayList<>();
+    private volatile java.util.Map<Long, String> tags = new java.util.HashMap<>();
     private final Runnable reload = this::reload;
     private final ContentObserver observer = new ContentObserver(ui) {
         @Override
@@ -61,7 +64,9 @@ public class MainActivity extends Screen {
     private boolean picking, pickingNumber, busy;
     private LinearLayout search, tabs;
     private TextView title, hint;
-    private final TextView[] tab = new TextView[3];
+    private final ImageView[] tabIcons = new ImageView[3];
+    private final TextView[] tabNames = new TextView[3];
+    private View more;
     private EditText field;
     private ListView list;
 
@@ -86,6 +91,27 @@ public class MainActivity extends Screen {
 
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Theme.surface);
+        tabs = Ui.row(this);
+        tabs.setPadding(Theme.px(10), Theme.px(8), Theme.px(10), 0);
+        String[] names = {"Contacts", "Highlights", "Organize"};
+        for (int i = 0; i < 3; i++) {
+            int which = i;
+            LinearLayout tabView = Ui.column(this);
+            tabView.setGravity(Gravity.CENTER_HORIZONTAL);
+            tabIcons[i] = new ImageView(this);
+            tabIcons[i].setPadding(0, Theme.px(6), 0, Theme.px(6));
+            tabView.addView(tabIcons[i], Ui.lp(Theme.px(84), Theme.px(46)));
+            tabNames[i] = Ui.text(this, names[i], 19, Theme.dim);
+            Ui.oneLine(tabNames[i]);
+            tabNames[i].setGravity(Gravity.CENTER);
+            tabNames[i].setPadding(0, Theme.px(7), 0, 0);
+            tabView.addView(tabNames[i]);
+            tabView.setOnClickListener(v -> show(which));
+            tabView.setFocusable(false);
+            tabs.addView(tabView, Ui.lp(0, Theme.px(84), 1f));
+        }
+        if (!picking) root.addView(tabs);
+
         title = Ui.text(this, "", 24, Theme.text);
         title.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(8));
         root.addView(title);
@@ -113,7 +139,8 @@ public class MainActivity extends Screen {
         search.addView(Ui.button(this, R.drawable.ic_search, "Search", () -> field.requestFocus()),
                 Ui.lp(Theme.px(48), Theme.px(48)));
         search.addView(field, Ui.lp(0, Ui.WRAP, 1f));
-        search.addView(Ui.button(this, R.drawable.ic_more, "Options", this::options),
+        more = Ui.button(this, R.drawable.ic_more, "Options", this::options);
+        search.addView(more,
                 Ui.lp(Theme.px(48), Theme.px(48)));
         LinearLayout.LayoutParams sp = Ui.lp(Ui.MATCH, Theme.px(58));
         sp.setMargins(Theme.px(10), Theme.px(8), Theme.px(10), Theme.px(4));
@@ -133,21 +160,6 @@ public class MainActivity extends Screen {
         hint = Ui.hint(this, "");
         root.addView(hint);
 
-        tabs = Ui.row(this);
-        String[] names = {"Contacts", "Highlights", "Organize"};
-        for (int i = 0; i < 3; i++) {
-            int which = i;
-            tab[i] = Ui.text(this, names[i], 17, Theme.dim);
-            tab[i].setGravity(Gravity.CENTER);
-            tab[i].setFocusable(true);
-            tab[i].setDefaultFocusHighlightEnabled(false);
-            tab[i].setForeground(Ui.selector());
-            tab[i].setOnClickListener(v -> show(which));
-            LinearLayout.LayoutParams tp = Ui.lp(0, Theme.px(52), 1f);
-            tp.setMargins(Theme.px(4), Theme.px(4), Theme.px(4), Theme.px(6));
-            tabs.addView(tab[i], tp);
-        }
-        if (!picking) root.addView(tabs);
         setContentView(root);
 
         show(CONTACTS);
@@ -184,15 +196,22 @@ public class MainActivity extends Screen {
 
     private void show(int to) {
         page = to;
-        title.setText(to == HIGHLIGHTS ? "Highlights" : to == ORGANIZE ? "Organize"
-                : to == LABELS ? "Labels" : to == LABEL ? labelName : picking ? "Choose a contact" : "");
-        title.setVisibility(to == CONTACTS && !picking ? View.GONE : View.VISIBLE);
+        title.setText(to == LABELS ? "Labels" : to == LABEL ? labelName : picking ? "Choose a contact" : "");
+        title.setVisibility(to == LABELS || to == LABEL || picking ? View.VISIBLE : View.GONE);
         search.setVisibility(to == CONTACTS ? View.VISIBLE : View.GONE);
         int current = to >= LABELS ? ORGANIZE : to;
+        // The selected tab's icon is filled in, the others are outlines.
+        int[] icons = {current == CONTACTS ? R.drawable.ic_people_on : R.drawable.ic_people,
+                current == HIGHLIGHTS ? R.drawable.ic_star_on : R.drawable.ic_star,
+                current == ORGANIZE ? R.drawable.ic_tag_on : R.drawable.ic_tag};
         for (int i = 0; i < 3; i++) {
-            tab[i].setBackground(Theme.shape(i == current ? Theme.cardHi : Theme.surface,
-                    i == current ? Theme.text : Theme.line, 1, 6));
-            tab[i].setTextColor(i == current ? Theme.text : Theme.dim);
+            boolean on = i == current;
+            int color = on ? Theme.text : Theme.dim;
+            tabIcons[i].setImageResource(icons[i]);
+            tabIcons[i].setImageTintList(ColorStateList.valueOf(color));
+            tabIcons[i].setBackground(on ? Theme.shape(Theme.cardHi, Theme.text, 1, 6) : null);
+            tabNames[i].setTextColor(color);
+            if (on) Theme.glow(tabNames[i], Theme.text); else tabNames[i].setShadowLayer(0, 0, 0, 0);
         }
         hint.setText(to == CONTACTS ? "OK:open  CALL:call  hold#:menu" : "OK:select  BACK:close");
         field.setText("");
@@ -208,6 +227,7 @@ public class MainActivity extends Screen {
         String query = field.getText().toString().trim();
         hint.setVisibility(Prefs.on(this, Prefs.HIDE_HINT) ? View.GONE : View.VISIBLE);
         io.execute(() -> {
+            if (Store.canRead(this)) tags = Store.labels(this);
             List<Item> out = where == CONTACTS ? contacts(query) : where == HIGHLIGHTS ? highlights()
                     : where == ORGANIZE ? organize() : where == LABELS ? labels() : members();
             ui.post(() -> {
@@ -215,6 +235,7 @@ public class MainActivity extends Screen {
                 items.clear();
                 items.addAll(out);
                 adapter.notifyDataSetChanged();
+                if (getCurrentFocus() == null) list.requestFocus();
             });
         });
     }
@@ -234,7 +255,7 @@ public class MainActivity extends Screen {
     }
 
     private Item person(Store.Person p) {
-        Item i = item(p.name, null, () -> open(p));
+        Item i = item(p.name, tags.get(p.id), () -> open(p));
         i.who = p;
         i.avatar = p.name;
         i.photo = p.photo;
@@ -522,7 +543,7 @@ public class MainActivity extends Screen {
         Ui.oneLine(name);
         col.addView(name);
         if (i.sub != null) {
-            TextView sub = Ui.text(this, i.sub, 15, Theme.dim);
+            TextView sub = Ui.text(this, i.sub, i.who != null ? 14 : 15, Theme.dim);
             Ui.oneLine(sub);
             sub.setPadding(0, Theme.px(6), 0, 0);
             col.addView(sub);
@@ -597,6 +618,22 @@ public class MainActivity extends Screen {
         Item i = selected();
         if (i != null && i.menu != null && !picking) i.menu.run();
         else if (!picking) options();
+    }
+
+    /** Left and Right step through the three tabs. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        boolean left = k == KeyEvent.KEYCODE_DPAD_LEFT, right = k == KeyEvent.KEYCODE_DPAD_RIGHT;
+        if (picking || !(left || right)) return super.dispatchKeyEvent(e);
+        // While there is typed text, the arrows move the cursor, and Right goes on to the three dots.
+        if (field.hasFocus() && field.length() > 0
+                && (left || field.getSelectionEnd() < field.length())) return super.dispatchKeyEvent(e);
+        if (e.getAction() != KeyEvent.ACTION_DOWN || e.getRepeatCount() > 0) return true;
+        if (field.hasFocus() && right) more.requestFocus();
+        else if (more.hasFocus() && left) field.requestFocus();
+        else show(((page >= LABELS ? ORGANIZE : page) + (right ? 1 : 2)) % 3);
+        return true;
     }
 
     @Override

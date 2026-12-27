@@ -5,7 +5,9 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Rect;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.view.View;
 
@@ -68,8 +70,25 @@ final class Avatar extends View {
         float r = size / 2f;
         if (picture != null) {
             int side = Math.min(picture.getWidth(), picture.getHeight());
-            int x = (picture.getWidth() - side) / 2, y = (picture.getHeight() - side) / 2, i = Theme.dp(1);
-            c.drawBitmap(picture, new Rect(x, y, x + side, y + side), new Rect(i, i, size - i, size - i), null);
+            int x = (picture.getWidth() - side) / 2, y = (picture.getHeight() - side) / 2;
+            // The same outline as Frame draws: top-left and bottom-right corners cut off.
+            float in = Theme.dp(1) / 2f, far = size - in;
+            float cut = Math.min(Theme.dp(12), (far - in) / 3f);
+            Path p = new Path();
+            p.moveTo(in + cut, in);
+            p.lineTo(far, in);
+            p.lineTo(far, far - cut);
+            p.lineTo(far - cut, far);
+            p.lineTo(in, far);
+            p.lineTo(in, in + cut);
+            p.close();
+            c.save();
+            c.clipPath(p);
+            c.drawBitmap(picture, new Rect(x, y, x + side, y + side), new Rect(0, 0, size, size), null);
+            c.restore();
+            Drawable edge = Theme.shape(0, Theme.line, 1, 6);
+            edge.setBounds(0, 0, size, size);
+            edge.draw(c);
             return;
         }
         ink.setTextSize(size * 0.54f);

@@ -41,7 +41,7 @@ public class DetailActivity extends Screen {
 
     private static final class Contact {
         long id;
-        String key, name, photo, ringtone;
+        String key, name, photo, ringtone, tags;
         boolean starred;
         final List<Line> lines = new ArrayList<>();
         final Set<String> accounts = new LinkedHashSet<>();
@@ -118,6 +118,7 @@ public class DetailActivity extends Screen {
             c.starred = q.getInt(4) != 0;
             c.ringtone = q.getString(5);
         }
+        c.tags = Store.labels(this).get(c.id);
         List<Store.Raw> raws = Store.raws(this, c.id);
         c.editable = Store.editable(raws) != null;
         for (Store.Raw r : raws) {
@@ -190,8 +191,14 @@ public class DetailActivity extends Screen {
         page.addView(a, ap);
         TextView name = Ui.text(this, c.name, 28, Theme.text);
         name.setGravity(Gravity.CENTER);
-        name.setPadding(0, Theme.px(10), 0, Theme.px(12));
+        name.setPadding(0, Theme.px(10), 0, Theme.px(c.tags == null ? 12 : 4));
         page.addView(name);
+        if (c.tags != null) {
+            TextView tags = Ui.text(this, c.tags, 15, Theme.dim);
+            tags.setGravity(Gravity.CENTER);
+            tags.setPadding(0, 0, 0, Theme.px(12));
+            page.addView(tags);
+        }
 
         LinearLayout acts = Ui.row(this);
         Line phone = first("Phone"), mail = first("Email");
