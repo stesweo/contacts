@@ -217,6 +217,7 @@ public class DetailActivity extends Screen {
         TextView where = Ui.text(this, "Saved in: " + String.join(", ", c.accounts), 14, Theme.dim);
         where.setPadding(Theme.px(6), Theme.px(12), 0, 0);
         if (!c.accounts.isEmpty()) page.addView(where);
+        Kit.group(page);
         if (call != null) call.requestFocus();
     }
 

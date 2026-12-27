@@ -91,7 +91,7 @@ public class MainActivity extends Screen {
 
         LinearLayout root = Ui.column(this);
         root.setBackgroundColor(Theme.surface);
-        title = Ui.text(this, "", 24, Theme.text);
+        title = Ui.text(this, "", 32, Theme.text);
         title.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(8));
         root.addView(title);
 
@@ -568,7 +568,9 @@ public class MainActivity extends Screen {
             col.addView(sub);
         }
         r.addView(col, Ui.lp(0, Ui.WRAP, 1f));
-        if (i.right != null) {
+        if (i.right != null && i.right.startsWith("[")) {
+            r.addView(Kit.toggle(this, i.right.equals("[ON]")));
+        } else if (i.right != null) {
             TextView right = Ui.text(this, i.right.equals("*") ? "\u2605" : i.right, 17, Theme.dim);
             right.setPadding(Theme.px(8), 0, 0, 0);
             r.addView(right);
