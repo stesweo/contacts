@@ -217,14 +217,13 @@ public class DetailActivity extends Screen {
         TextView where = Ui.text(this, "Saved in: " + String.join(", ", c.accounts), 14, Theme.dim);
         where.setPadding(Theme.px(6), Theme.px(12), 0, 0);
         if (!c.accounts.isEmpty()) page.addView(where);
-        Kit.group(page);
         if (call != null) call.requestFocus();
     }
 
     private View action(LinearLayout row, String label, Runnable run) {
         TextView t = Ui.text(this, label, 16, Theme.text);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(Theme.shape(Theme.card, Theme.line, 1, 6));
+        t.setBackground(Theme.shape(Theme.cardHi, Theme.line, 1, 6));
         t.setFocusable(true);
         t.setDefaultFocusHighlightEnabled(false);
         t.setForeground(Ui.selector());
