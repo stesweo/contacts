@@ -97,18 +97,18 @@ public class MainActivity extends Screen {
         for (int i = 0; i < 3; i++) {
             int which = i;
             LinearLayout tabView = Ui.column(this);
-            tabView.setGravity(Gravity.CENTER_HORIZONTAL);
+            tabView.setGravity(Gravity.CENTER);
             tabIcons[i] = new ImageView(this);
-            tabIcons[i].setPadding(0, Theme.px(6), 0, Theme.px(6));
-            tabView.addView(tabIcons[i], Ui.lp(Theme.px(84), Theme.px(46)));
+            tabIcons[i].setPadding(0, Theme.px(2), 0, Theme.px(2));
+            tabView.addView(tabIcons[i], Ui.lp(Theme.px(84), Theme.px(34)));
             tabNames[i] = Ui.text(this, names[i], 19, Theme.dim);
             Ui.oneLine(tabNames[i]);
             tabNames[i].setGravity(Gravity.CENTER);
-            tabNames[i].setPadding(0, Theme.px(7), 0, 0);
+            tabNames[i].setPadding(0, Theme.px(2), 0, 0);
             tabView.addView(tabNames[i]);
             tabView.setOnClickListener(v -> show(which));
             tabView.setFocusable(false);
-            tabs.addView(tabView, Ui.lp(0, Theme.px(84), 1f));
+            tabs.addView(tabView, Ui.lp(0, Theme.px(68), 1f));
         }
         tabs.setBackground(Theme.card());
         tabs.setPadding(Theme.px(6), Theme.px(6), Theme.px(6), Theme.px(6));
@@ -121,10 +121,14 @@ public class MainActivity extends Screen {
         root.addView(title);
 
         search = Ui.row(this);
-        search.setBackground(Theme.shape(Theme.surface, Theme.line, 1, 6));
+        search.setBackground(Theme.shape(Theme.FIELD, Theme.line, 1, 6));
         search.setPadding(Theme.px(8), 0, Theme.px(4), 0);
         field = new EditText(this);
         field.setBackground(null);
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setIncludeFontPadding(false);
+        field.setMinHeight(0);
+        field.setPadding(Theme.px(8), 0, 0, 0);
         field.setSingleLine(true);
         field.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN
                 | EditorInfo.IME_ACTION_DONE);
@@ -142,7 +146,7 @@ public class MainActivity extends Screen {
         });
         search.addView(Ui.button(this, R.drawable.ic_search, "Search", () -> field.requestFocus()),
                 Ui.lp(Theme.px(48), Theme.px(48)));
-        search.addView(field, Ui.lp(0, Ui.WRAP, 1f));
+        search.addView(field, Ui.lp(0, Ui.MATCH, 1f));
         more = Ui.button(this, R.drawable.ic_more, "Options", this::options);
         search.addView(more,
                 Ui.lp(Theme.px(48), Theme.px(48)));
