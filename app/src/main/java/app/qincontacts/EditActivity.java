@@ -131,7 +131,7 @@ public class EditActivity extends Screen {
             List<Store.Person> all = Store.people(this, "", null);
             ui.post(() -> {
                 Map<String, Runnable> m = new LinkedHashMap<>();
-                m.put("+ New contact", () -> load(null));
+                m.put(Icons.PLUS + "  New contact", () -> load(null));
                 for (Store.Person p : all) {
                     String name = p.name;
                     while (m.containsKey(name)) name += " ";
@@ -277,7 +277,7 @@ public class EditActivity extends Screen {
         phones = many(s, Phone.CONTENT_ITEM_TYPE, "Phone", InputType.TYPE_CLASS_PHONE);
         add(phones, Phone.CONTENT_ITEM_TYPE, "Phone", InputType.TYPE_CLASS_PHONE,
                 in.getStringExtra(ContactsContract.Intents.Insert.PHONE));
-        form.addView(button("+ Add phone", () -> blank(phones, Phone.CONTENT_ITEM_TYPE, "Phone",
+        form.addView(button(Icons.PLUS + "  Add phone", () -> blank(phones, Phone.CONTENT_ITEM_TYPE, "Phone",
                 InputType.TYPE_CLASS_PHONE)));
 
         section("Email");
@@ -285,7 +285,7 @@ public class EditActivity extends Screen {
         emails = many(s, Email.CONTENT_ITEM_TYPE, "Email", mailType);
         add(emails, Email.CONTENT_ITEM_TYPE, "Email", mailType,
                 in.getStringExtra(ContactsContract.Intents.Insert.EMAIL));
-        form.addView(button("+ Add email", () -> blank(emails, Email.CONTENT_ITEM_TYPE, "Email", mailType)));
+        form.addView(button(Icons.PLUS + "  Add email", () -> blank(emails, Email.CONTENT_ITEM_TYPE, "Email", mailType)));
 
         section("More");
         int words = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS;
@@ -314,7 +314,7 @@ public class EditActivity extends Screen {
     }
 
     private void section(String s) {
-        TextView t = Ui.text(this, "// " + s, 16, Theme.dim);
+        TextView t = Ui.text(this, "" + s, 16, Theme.dim);
         t.setPadding(Theme.px(4), Theme.px(12), 0, Theme.px(2));
         form.addView(t);
     }

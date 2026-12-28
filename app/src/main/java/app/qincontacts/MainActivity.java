@@ -295,7 +295,7 @@ public class MainActivity extends Screen {
             return out;
         }
         if (!picking && query.isEmpty()) {
-            Item create = item("+ Create contact", null, this::create);
+            Item create = item(Icons.PLUS + "  Create contact", null, this::create);
             create.strong = true;
             out.add(create);
         }
@@ -304,7 +304,7 @@ public class MainActivity extends Screen {
             boolean first = true;
             for (Store.Person p : all) {
                 if (!p.starred) continue;
-                if (first) out.add(header("// Favorites"));
+                if (first) out.add(header("Favorites"));
                 first = false;
                 out.add(person(p));
             }
@@ -321,11 +321,11 @@ public class MainActivity extends Screen {
 
     private List<Item> highlights() {
         List<Item> out = new ArrayList<>();
-        out.add(header("// Favorites"));
+        out.add(header("Favorites"));
         List<Store.Person> starred = Store.people(this, "", "starred=1");
         for (Store.Person p : starred) out.add(person(p));
         if (starred.isEmpty()) out.add(item("None yet", "Open a contact and add it", () -> show(CONTACTS)));
-        out.add(header("// Recently changed"));
+        out.add(header("Recently changed"));
         List<Store.Person> recent = new ArrayList<>();
         if (Store.canRead(this)) {
             try (Cursor q = getContentResolver().query(ContactsContract.Contacts.CONTENT_URI,
@@ -348,7 +348,7 @@ public class MainActivity extends Screen {
 
     private List<Item> organize() {
         List<Item> out = new ArrayList<>();
-        out.add(header("// Google account"));
+        out.add(header("Google account"));
         String account = Prefs.account(this);
         boolean google = account != null && !account.isEmpty();
         out.add(item("Save new contacts to", account == null ? "Not chosen. OK to choose"
@@ -372,10 +372,10 @@ public class MainActivity extends Screen {
                         "Move " + local + " to Google?", "Move", () -> move(account))));
             }
         }
-        out.add(header("// Organize"));
+        out.add(header("Organize"));
         out.add(item("Labels", "Groups of contacts", () -> show(LABELS)));
         out.add(item("Export to file", "All contacts as .vcf", this::export));
-        out.add(header("// Settings"));
+        out.add(header("Settings"));
         Item hints = item("Hide key hints", null, () -> {
             Prefs.toggle(this, Prefs.HIDE_HINT);
             reload();
@@ -389,7 +389,7 @@ public class MainActivity extends Screen {
         List<Item> out = new ArrayList<>();
         String account = Prefs.account(this);
         if (account != null && !account.isEmpty()) {
-            Item add = item("+ New label", null, () -> newLabel(account));
+            Item add = item(Icons.PLUS + "  New label", null, () -> newLabel(account));
             add.strong = true;
             out.add(add);
         }
@@ -434,7 +434,7 @@ public class MainActivity extends Screen {
         LinearLayout box = Ui.column(this);
         box.setBackground(Theme.shape(0xFF1F1F22, 0, 0, 7));
         box.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(14));
-        box.addView(Ui.text(this, "// New label", 18, Theme.dim));
+        box.addView(Ui.text(this, "New label", 18, Theme.dim));
         EditText name = new EditText(this);
         name.setSingleLine(true);
         name.setTypeface(Theme.regular);
