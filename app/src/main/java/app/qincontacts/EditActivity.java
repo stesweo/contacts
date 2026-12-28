@@ -307,7 +307,6 @@ public class EditActivity extends Screen {
         TextView save = button("SAVE", this::save);
         save.setBackground(Theme.shape(Theme.text, Theme.text, 1, 6));
         save.setTextColor(Theme.onAccent);
-        save.setShadowLayer(0, 0, 0, 0);
         save.setGravity(Gravity.CENTER);
         form.addView(save);
         ready = true;
@@ -341,7 +340,7 @@ public class EditActivity extends Screen {
         e.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         e.setText(value);
         e.setTextSize(TypedValue.COMPLEX_UNIT_PX, Theme.textPx(20));
-        e.setTypeface(Theme.bold);
+        e.setTypeface(Theme.regular);
         e.setTextColor(Theme.text);
         e.setHintTextColor(Theme.dim);
         e.setPadding(Theme.px(14), Theme.px(10), Theme.px(14), Theme.px(10));

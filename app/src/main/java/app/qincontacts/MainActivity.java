@@ -110,7 +110,11 @@ public class MainActivity extends Screen {
             tabView.setFocusable(false);
             tabs.addView(tabView, Ui.lp(0, Theme.px(84), 1f));
         }
-        if (!picking) root.addView(tabs);
+        tabs.setBackground(Theme.card());
+        tabs.setPadding(Theme.px(6), Theme.px(6), Theme.px(6), Theme.px(6));
+        LinearLayout.LayoutParams bp = Ui.lp(Ui.MATCH, Ui.WRAP);
+        bp.setMargins(Theme.px(10), Theme.px(8), Theme.px(10), 0);
+        if (!picking) root.addView(tabs, bp);
 
         title = Ui.text(this, "", 24, Theme.text);
         title.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(8));
@@ -125,7 +129,7 @@ public class MainActivity extends Screen {
         field.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN
                 | EditorInfo.IME_ACTION_DONE);
         field.setTextSize(TypedValue.COMPLEX_UNIT_PX, Theme.textPx(20));
-        field.setTypeface(Theme.bold);
+        field.setTypeface(Theme.regular);
         field.setTextColor(Theme.text);
         field.setHintTextColor(Theme.dim);
         field.setHint("Search contacts");
@@ -156,7 +160,12 @@ public class MainActivity extends Screen {
             items.get(i).menu.run();
             return true;
         });
-        root.addView(list, Ui.lp(Ui.MATCH, 0, 1f));
+        list.setBackground(Theme.card());
+        list.setClipToPadding(true);
+        list.setPadding(Theme.px(6), Theme.px(6), Theme.px(6), Theme.px(6));
+        LinearLayout.LayoutParams lp = Ui.lp(Ui.MATCH, 0, 1f);
+        lp.setMargins(Theme.px(10), 0, Theme.px(10), 0);
+        root.addView(list, lp);
         hint = Ui.hint(this, "");
         root.addView(hint);
 
@@ -209,11 +218,10 @@ public class MainActivity extends Screen {
             int color = on ? Theme.text : Theme.dim;
             tabIcons[i].setImageResource(icons[i]);
             tabIcons[i].setImageTintList(ColorStateList.valueOf(color));
-            tabIcons[i].setBackground(on ? Theme.shape(Theme.cardHi, Theme.text, 1, 6) : null);
+            ((View) tabIcons[i].getParent()).setBackground(on ? Theme.shape(Theme.cardHi, 0, 0, 6) : null);
             tabNames[i].setTextColor(color);
-            if (on) Theme.glow(tabNames[i], Theme.text); else tabNames[i].setShadowLayer(0, 0, 0, 0);
         }
-        hint.setText(to == CONTACTS ? "OK:open  CALL:call  hold#:menu" : "OK:select  BACK:close");
+        hint.setText(to == CONTACTS ? "OK: open  CALL: call  hold #: menu" : "OK: select  BACK: close");
         field.setText("");
         items.clear();
         adapter.notifyDataSetChanged();
@@ -420,12 +428,12 @@ public class MainActivity extends Screen {
         Dialog d = new Dialog(this);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = Ui.column(this);
-        box.setBackground(Theme.shape(Theme.surface, Theme.text, 1.5f, 7));
+        box.setBackground(Theme.shape(0xFF1F1F22, 0, 0, 7));
         box.setPadding(Theme.px(16), Theme.px(14), Theme.px(16), Theme.px(14));
         box.addView(Ui.text(this, "// New label", 18, Theme.dim));
         EditText name = new EditText(this);
         name.setSingleLine(true);
-        name.setTypeface(Theme.bold);
+        name.setTypeface(Theme.regular);
         name.setTextColor(Theme.text);
         name.setHintTextColor(Theme.dim);
         name.setHint("Name");
@@ -526,8 +534,7 @@ public class MainActivity extends Screen {
             return t;
         }
         LinearLayout r = Ui.row(this);
-        r.setBackground(Theme.shape(i.strong ? Theme.cardHi : Theme.surface,
-                i.strong ? Theme.text : Theme.line, 1, 6));
+        r.setBackground(Theme.shape(Theme.surface, Theme.line, 1, 6));
         r.setMinimumHeight(Theme.px(i.avatar != null ? 66 : 56));
         r.setPadding(Theme.px(10), Theme.px(8), Theme.px(12), Theme.px(8));
         if (i.avatar != null) {
